@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="cotralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#003399" />
+      <stop offset="100%" stop-color="#001f66" />
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#cotralGrad)" />
+  <path d="M22 86 L98 86" stroke="#E60000" stroke-width="8" stroke-linecap="round" />
+  <rect x="28" y="26" width="64" height="46" rx="10" fill="#ffffff" />
+  <rect x="34" y="33" width="52" height="20" rx="4" fill="#003399" />
+  <circle cx="42" cy="63" r="4.5" fill="#E60000" />
+  <circle cx="78" cy="63" r="4.5" fill="#059669" />
+  <rect x="52" y="61" width="16" height="4" rx="2" fill="#003399" />
+</svg>
+

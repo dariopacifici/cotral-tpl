@@ -1,0 +1,18 @@
+{
+  "name": "LazioMover - Cotral & TPL Regionale",
+  "short_name": "LazioMover",
+  "description": "Orari in tempo reale, bus nelle vicinanze GPS, coincidenze TPL/Cotral e infomobilità Regione Lazio.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#002266",
+  "theme_color": "#003399",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

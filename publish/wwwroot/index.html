@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="it" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#003399" />
+  <meta name="description" content="LazioMover - Infomobilità intelligente Cotral Extraurbano e TPL Locale per i pendolari della Regione Lazio." />
+  <title>LazioMover • Cotral &amp; TPL Regione Lazio</title>
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="manifest" href="/manifest.json" />
+
+  <!-- Google Fonts: Inter & JetBrains Mono per tabelloni LED -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN con configurazione palette Cotral & TPL -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cotral: {
+              50: '#eef4ff',
+              100: '#d9e6ff',
+              500: '#0044cc',
+              600: '#003399',
+              700: '#002673',
+              800: '#001a4d',
+              900: '#001133',
+              red: '#E60000'
+            },
+            tpl: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- FontAwesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Leaflet Map CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="/css/custom.css" />
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-safe-bottom transition-colors duration-200">
+
+  <!-- TOP INSTITUTIONAL HEADER -->
+  <header class="hero-cotral-gradient text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-inner">
+          <i class="fa-solid fa-bus-simple text-xl text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-none">LazioMover</h1>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-cotral-red text-white rounded">LIVE</span>
+            <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 rounded-full">
+              Cotral + TPL Integrato
+            </span>
+          </div>
+          <p class="text-[11px] text-blue-100/85 font-medium mt-0.5">
+            Infomobilità Pendolari Regione Lazio • Tap&amp;Go Ready
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Live Clock / Simulator + Dark Mode -->
+      <div class="flex items-center gap-2">
+        <!-- Time Simulator / Live Clock Trigger -->
+        <button id="btn-time-mode" type="button"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold transition"
+          title="Cambia orario di simulazione o usa ora reale">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <i class="fa-regular fa-clock text-blue-200"></i>
+          <span id="header-clock-display" class="font-mono font-bold">--:--</span>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button id="btn-theme-toggle" type="button"
+          class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center transition"
+          aria-label="Cambia tema chiaro/scuro" title="Modalità Scura / Chiara">
+          <i id="theme-icon" class="fa-solid fa-moon text-sm text-amber-200"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Top Navigation Tabs (visibili su tablet/desktop in aggiunta alla bottom bar mobile) -->
+    <div class="hidden md:block border-t border-white/10 bg-black/15">
+      <div class="max-w-5xl mx-auto px-4 flex items-center justify-between">
+        <nav class="flex items-center gap-1 py-1.5" aria-label="Navigazione principale desktop">
+          <button data-tab-target="search" class="nav-tab-btn px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 transition bg-white text-cotral-600 shadow-sm">
+            <i class="fa-solid fa-route"></i> Cerca Tratta &amp; Orari
+          </button>
+          <button data-tab-target="nearby" class="nav-tab-btn px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 transition text-blue-100 hover:bg-white/10">
+            <i class="fa-solid fa-location-crosshairs"></i> Bus Vicinanze (GPS)
+          </button>
+          <button data-tab-target="favorites" class="nav-tab-btn px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 transition text-blue-100 hover:bg-white/10">
+            <i class="fa-solid fa-star"></i> Preferiti &amp; Countdown
+            <span id="desktop-fav-badge" class="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">2</span>
+          </button>
+          <button data-tab-target="alerts" class="nav-tab-btn px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 transition text-blue-100 hover:bg-white/10">
+            <i class="fa-solid fa-triangle-exclamation"></i> Stato Rete &amp; Tap&amp;Go
+          </button>
+        </nav>
+        <div id="header-network-pill" class="text-[11px] text-emerald-300 font-medium flex items-center gap-1.5">
+          <i class="fa-solid fa-circle-check"></i>
+          <span>24 Nodi Attivi • SQLite WAL Engine</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="brand-accent-bar"></div>
+  </header>
+
+  <!-- TIME TRAVEL / FASCIA ORARIA QUICK BAR (Collapsible) -->
+  <div id="time-simulator-bar" class="hidden bg-amber-50 dark:bg-slate-900 border-b border-amber-200 dark:border-slate-800 px-4 py-2.5 shadow-inner">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-300">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <span>Orario di Riferimento Ricerca:</span>
+        <input id="custom-time-input" type="time"
+          class="px-2 py-1 rounded-lg border border-amber-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-bold text-xs" />
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-preset-time="NOW" class="preset-time-btn px-2.5 py-1 rounded-lg bg-cotral-600 text-white font-bold hover:bg-cotral-700 transition">
+          Ora Reale
+        </button>
+        <button type="button" data-preset-time="07:10" class="preset-time-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          🌅 Pendolari 07:10
+        </button>
+        <button type="button" data-preset-time="13:35" class="preset-time-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          🎒 Uscita Scuole 13:35
+        </button>
+        <button type="button" data-preset-time="17:30" class="preset-time-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          🌆 Rientro 17:30
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION CONTAINER -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-4 space-y-5">
+
+    <!-- ==========================================
+         TAB 1: CERCA TRATTA INTELLIGENTE (DEFAULT)
+         ========================================== -->
+    <section id="tab-search" class="tab-panel space-y-4">
+
+      <!-- Search Card Box -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cotral-600 dark:bg-blue-400"></span>
+            <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-slate-800 dark:text-slate-100">
+              Pianifica Tratta Cotral &amp; TPL
+            </h2>
+          </div>
+          <span id="search-active-time-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-slate-800 text-cotral-600 dark:text-blue-300 border border-blue-200 dark:border-slate-700">
+            Partenze da ora
+          </span>
+        </div>
+
+        <!-- Origin / Destination Inputs with Swap Button -->
+        <div class="relative grid grid-cols-1 md:grid-cols-11 gap-2.5 items-center">
+          <!-- Partenza -->
+          <div class="md:col-span-5 relative">
+            <label for="select-from-stop" class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+              <i class="fa-regular fa-circle-dot text-cotral-600 dark:text-blue-400 mr-1"></i> Da (Partenza o Comune)
+            </label>
+            <select id="select-from-stop"
+              class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-cotral-500 focus:outline-none transition">
+            </select>
+          </div>
+
+          <!-- Swap Button -->
+          <div class="md:col-span-1 flex justify-center md:pt-5 -my-1 md:my-0 z-10">
+            <button id="btn-swap-stops" type="button"
+              class="swap-rotate w-10 h-10 rounded-full bg-cotral-600 hover:bg-cotral-700 text-white shadow-md flex items-center justify-center border-2 border-white dark:border-slate-900 transition"
+              title="Inverti Partenza e Destinazione">
+              <i class="fa-solid fa-right-left text-xs"></i>
+            </button>
+          </div>
+
+          <!-- Destinazione -->
+          <div class="md:col-span-5 relative">
+            <label for="select-to-stop" class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+              <i class="fa-solid fa-location-dot text-cotral-red mr-1"></i> A (Destinazione o Snodo Metro/FS)
+            </label>
+            <select id="select-to-stop"
+              class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-cotral-500 focus:outline-none transition">
+            </select>
+          </div>
+        </div>
+
+        <!-- Quick Commuter Corridors Carousel -->
+        <div class="mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <i class="fa-solid fa-bolt text-amber-500 mr-1"></i> Tratte Pendolari Rapide (1-Tap)
+            </span>
+          </div>
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button type="button" data-quick-from="5" data-quick-to="1"
+              class="quick-route-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 dark:bg-slate-800 text-cotral-600 dark:text-blue-300 border border-blue-200 dark:border-slate-700 hover:bg-cotral-600 hover:text-white transition">
+              Zagarolo FS ↔ Anagnina
+            </button>
+            <button type="button" data-quick-from="9" data-quick-to="1"
+              class="quick-route-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 dark:bg-slate-800 text-cotral-600 dark:text-blue-300 border border-blue-200 dark:border-slate-700 hover:bg-cotral-600 hover:text-white transition">
+              Palestrina ↔ Anagnina
+            </button>
+            <button type="button" data-quick-from="6" data-quick-to="1"
+              class="quick-route-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-600 hover:text-white transition">
+              Zagarolo Centro (TPL+Cotral) ↔ Anagnina
+            </button>
+            <button type="button" data-quick-from="5" data-quick-to="4"
+              class="quick-route-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-600 hover:text-white transition">
+              Zagarolo FS ↔ Pantano Metro C
+            </button>
+            <button type="button" data-quick-from="16" data-quick-to="1"
+              class="quick-route-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 dark:bg-slate-800 text-cotral-600 dark:text-blue-300 border border-blue-200 dark:border-slate-700 hover:bg-cotral-600 hover:text-white transition">
+              Frascati ↔ Anagnina
+            </button>
+            <button type="button" data-quick-from="15" data-quick-to="2"
+              class="quick-route-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 dark:bg-slate-800 text-cotral-600 dark:text-blue-300 border border-blue-200 dark:border-slate-700 hover:bg-cotral-600 hover:text-white transition">
+              Subiaco ↔ Ponte Mammolo
+            </button>
+            <button type="button" data-quick-from="20" data-quick-to="1"
+              class="quick-route-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 dark:bg-slate-800 text-cotral-600 dark:text-blue-300 border border-blue-200 dark:border-slate-700 hover:bg-cotral-600 hover:text-white transition">
+              Velletri ↔ Anagnina
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters & Search Actions Row -->
+        <div class="mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Agency Filter -->
+            <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+              <button type="button" data-agency-filter="ALL" class="agency-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition">
+                Tutte
+              </button>
+              <button type="button" data-agency-filter="Cotral" class="agency-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
+                Cotral
+              </button>
+              <button type="button" data-agency-filter="TPL" class="agency-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
+                TPL Locale
+              </button>
+            </div>
+
+            <!-- School Trips Checkbox -->
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+              <input id="chk-school-days" type="checkbox" checked class="rounded text-cotral-600 focus:ring-cotral-500" />
+              <span>Includi Scolastiche</span>
+            </label>
+          </div>
+
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <button id="btn-save-current-favorite" type="button"
+              class="px-3 py-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+              title="Salva questa tratta nei Preferiti con Countdown">
+              <i class="fa-regular fa-star"></i>
+              <span>Salva Tratta</span>
+            </button>
+            <button id="btn-execute-search" type="button"
+              class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-cotral-600 hover:bg-cotral-700 text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <span>Cerca Corse</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Live Stop Search Filter (Search Stops by keyword: /api/stops/search?query=...) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-3.5">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-signs-post absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input id="input-quick-stop-search" type="text"
+              placeholder="Cerca fermata o apri Palina Elettronica (es. Zagarolo, Palestrina, Frascati, Anagnina...)"
+              class="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:ring-2 focus:ring-cotral-500 focus:outline-none" />
+            <button id="btn-clear-stop-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium shrink-0">
+            Tocca una fermata per aprire il <strong class="text-slate-700 dark:text-slate-200">Tabellone Partenze LED</strong>
+          </span>
+        </div>
+        <div id="quick-stop-search-results" class="hidden mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- Journey Results Header & List -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <h3 id="results-heading" class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100">
+              Prossime Soluzioni in Partenza
+            </h3>
+            <p id="results-subheading" class="text-xs text-slate-500 dark:text-slate-400">
+              Calcolo tempo reale ed eventuali coincidenze TPL/Cotral
+            </p>
+          </div>
+          <span id="results-count-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-cotral-100 dark:bg-slate-800 text-cotral-700 dark:text-blue-300">
+            -- corse
+          </span>
+        </div>
+
+        <!-- Dynamic Cards Container -->
+        <div id="trips-results-container" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 2: BUS NELLE VICINANZE (GPS + MAPPA)
+         ========================================== -->
+    <section id="tab-nearby" class="tab-panel hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <h2 class="text-base font-extrabold uppercase tracking-wide text-slate-800 dark:text-slate-100">
+                Bus e Fermate nelle Vicinanze (GPS)
+              </h2>
+            </div>
+            <p id="gps-status-text" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Geolocalizzazione attiva: mostra le fermate Cotral e TPL nel raggio selezionato
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-locate-me" type="button"
+              class="px-3.5 py-2 rounded-xl bg-cotral-600 hover:bg-cotral-700 text-white text-xs font-bold shadow flex items-center gap-2 transition">
+              <i class="fa-solid fa-location-crosshairs"></i>
+              <span>Usa GPS Reale</span>
+            </button>
+            <select id="select-nearby-radius"
+              class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold">
+              <option value="1500">Raggio 1.5 km</option>
+              <option value="3000" selected>Raggio 3.0 km</option>
+              <option value="5000">Raggio 5.0 km</option>
+              <option value="10000">Raggio 10 km</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Preset Posizioni Rapide nel Lazio (per test immediato anche da PC o fuori regione) -->
+        <div>
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+            Simula Posizione GPS Pendolare nel Lazio:
+          </span>
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button type="button" data-gps-lat="41.8258" data-gps-lon="12.8251" data-gps-label="Zagarolo - Stazione FS"
+              class="gps-preset-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-cotral-600 text-white shadow-sm transition">
+              📍 Zagarolo Stazione FS
+            </button>
+            <button type="button" data-gps-lat="41.8389" data-gps-lon="12.8315" data-gps-label="Zagarolo - Centro Storico"
+              class="gps-preset-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-cotral-600 hover:text-white transition">
+              📍 Zagarolo Centro
+            </button>
+            <button type="button" data-gps-lat="41.8364" data-gps-lon="12.8887" data-gps-label="Palestrina - Centro / Pio XII"
+              class="gps-preset-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-cotral-600 hover:text-white transition">
+              📍 Palestrina
+            </button>
+            <button type="button" data-gps-lat="41.8427" data-gps-lon="12.5861" data-gps-label="Roma Anagnina (Terminal Metro A)"
+              class="gps-preset-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-cotral-600 hover:text-white transition">
+              📍 Roma Anagnina
+            </button>
+            <button type="button" data-gps-lat="41.8075" data-gps-lon="12.6806" data-gps-label="Frascati - Piazza Marconi"
+              class="gps-preset-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-cotral-600 hover:text-white transition">
+              📍 Frascati / Castelli
+            </button>
+            <button type="button" data-gps-lat="41.9209" data-gps-lon="12.5653" data-gps-label="Roma Ponte Mammolo (Metro B)"
+              class="gps-preset-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-cotral-600 hover:text-white transition">
+              📍 Ponte Mammolo
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Map -->
+        <div class="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-inner">
+          <div id="nearby-map" class="w-full h-64 sm:h-80"></div>
+        </div>
+      </div>
+
+      <!-- Nearby Stops & Upcoming Buses List -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100">
+            Fermate e Prossimi Passaggi nel Raggio Selezionato
+          </h3>
+          <span id="nearby-count-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+            -- fermate
+          </span>
+        </div>
+        <div id="nearby-stops-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 3: PREFERITI & TRATTE PENDOLARI
+         ========================================== -->
+    <section id="tab-favorites" class="tab-panel hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-star text-amber-400 text-lg"></i>
+              <h2 class="text-base font-extrabold uppercase tracking-wide text-slate-800 dark:text-slate-100">
+                Le Mie Tratte Casa-Lavoro &amp; Countdown
+              </h2>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Conto alla rovescia in tempo reale sulla prossima partenza delle tue tratte salvate
+            </p>
+          </div>
+          <button id="btn-refresh-favorites" type="button"
+            class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-rotate"></i> Aggiorna Countdown
+          </button>
+        </div>
+
+        <div id="favorites-routes-container" class="mt-4 space-y-3"></div>
+      </div>
+
+      <!-- Favorite Stops (Quick Electronic Boards) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-extrabold uppercase tracking-wide text-slate-800 dark:text-slate-100">
+              <i class="fa-solid fa-tv text-cotral-600 dark:text-blue-400 mr-1.5"></i> Paline Fermate Preferite
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Accesso istantaneo al tabellone elettronico delle tue banchine abituali
+            </p>
+          </div>
+        </div>
+        <div id="favorites-stops-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 4: STATO RETE, TAP&GO & AVVISI
+         ========================================== -->
+    <section id="tab-alerts" class="tab-panel hidden space-y-4">
+
+      <!-- Tap&Go Banner & Metrebus Fare Calculator -->
+      <div class="bg-gradient-to-r from-cotral-700 via-cotral-600 to-emerald-700 text-white rounded-2xl shadow-md p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider">
+              <i class="fa-solid fa-wifi rotate-90"></i> Contactless EMV Attivo
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold">
+              Tap&amp;Go Cotral &amp; Consorzio TPL Lazio
+            </h2>
+            <p class="text-xs sm:text-sm text-blue-100 max-w-2xl">
+              Sali a bordo e avvicina la tua carta contactless (Mastercard, Visa) o lo smartphone al validatore verde. Il sistema calcola automaticamente la migliore tariffa chilometrica Metrebus Lazio.
+            </p>
+          </div>
+          <div class="bg-black/25 backdrop-blur-md rounded-xl p-3 border border-white/15 shrink-0 text-xs space-y-1">
+            <div class="font-bold text-emerald-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-check"></i> Validatori Online: 99.4%
+            </div>
+            <div class="text-blue-100">1 Zona (Urbana TPL): <strong>€1,20 – €1,50</strong></div>
+            <div class="text-blue-100">2 Zone (es. Zagarolo-Roma): <strong>€2,20</strong></div>
+            <div class="text-blue-100">3 Zone (es. Palestrina-Roma): <strong>€2,80</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Interchange Hubs Live Status -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-slate-800 dark:text-slate-100">
+            <i class="fa-solid fa-building-columns text-cotral-600 dark:text-blue-400 mr-1.5"></i>
+            Stato Live Nodi di Interscambio Regionali
+          </h3>
+          <span id="network-overall-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+            Regolare
+          </span>
+        </div>
+        <div id="hubs-status-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Infomobility Alerts List -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-slate-800 dark:text-slate-100">
+            <i class="fa-solid fa-bullhorn text-cotral-red mr-1.5"></i>
+            Avvisi Infomobilità, Deviazioni &amp; Corse Scolastiche
+          </h3>
+        </div>
+        <div id="alerts-list-container" class="space-y-3"></div>
+      </div>
+
+      <!-- Lines Directory -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5">
+        <h3 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-slate-800 dark:text-slate-100 mb-3">
+          <i class="fa-solid fa-list-check text-emerald-600 mr-1.5"></i>
+          Direttrici Censite nel Database SQLite (`laziomover.db`)
+        </h3>
+        <div id="routes-directory-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================
+       MODAL 1: PALINA ELETTRONica LED (STOP BOARD)
+       ========================================== -->
+  <div id="modal-stop-board" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 text-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl border border-slate-700 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="p-4 bg-gradient-to-r from-cotral-800 to-slate-900 border-b border-slate-700 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+            <i class="fa-solid fa-tv text-lg"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="board-stop-type-badge" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-cotral-600 text-white">COTRAL</span>
+              <span id="board-stop-zone" class="text-[11px] text-slate-300 font-mono">Zona B</span>
+            </div>
+            <h3 id="board-stop-name" class="text-base sm:text-lg font-extrabold leading-tight mt-0.5">
+              Zagarolo - Stazione FS
+            </h3>
+          </div>
+        </div>
+        <button id="btn-close-board-modal" type="button"
+          class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- LED Electronic Display Body -->
+      <div class="p-4 overflow-y-auto space-y-3 flex-1">
+        <div class="led-board-bg rounded-xl p-3 flex items-center justify-between text-xs">
+          <span class="led-text-amber font-bold uppercase tracking-wider">
+            <i class="fa-solid fa-satellite-dish mr-1.5"></i> TELEINDICATORE PARTENZE IN TEMPO REALE
+          </span>
+          <span id="board-ref-time" class="led-text-green font-bold">ORA: --:--</span>
+        </div>
+
+        <div id="board-departures-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-3.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-2">
+        <button id="btn-board-toggle-fav-stop" type="button"
+          class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-star"></i>
+          <span>Salva Palina nei Preferiti</span>
+        </button>
+        <button id="btn-board-use-as-origin" type="button"
+          class="px-4 py-2 rounded-xl bg-cotral-600 hover:bg-cotral-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-route"></i>
+          <span>Imposta come Partenza</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 2: DETTAGLIO CORSA & MAPPA PERCORSO
+       ========================================== -->
+  <div id="modal-trip-detail" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="p-4 bg-cotral-600 text-white flex items-center justify-between">
+        <div>
+          <span id="detail-modal-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-white/20">
+            DETTAGLIO SOLUZIONE DI VIAGGIO
+          </span>
+          <h3 id="detail-modal-title" class="text-base sm:text-lg font-extrabold mt-0.5">
+            Zagarolo FS → Roma Anagnina
+          </h3>
+        </div>
+        <button id="btn-close-detail-modal" type="button"
+          class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+        <!-- Route Interactive Map -->
+        <div class="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
+          <div id="modal-trip-map" class="w-full h-56"></div>
+        </div>
+
+        <!-- Step-by-Step Legs Timeline -->
+        <div id="detail-modal-legs" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-notification"
+    class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs font-bold shadow-xl border border-white/15 flex items-center gap-2">
+    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toast-message">Operazione completata</span>
+  </div>
+
+  <!-- ==========================================
+       MOBILE BOTTOM NAVIGATION BAR (ONE-HAND UX)
+       ========================================== -->
+  <nav aria-label="Navigazione rapida mobile"
+    class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 bottom-nav-glass border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+    <div class="grid grid-cols-4 h-16 max-w-md mx-auto">
+      <button type="button" data-tab-target="search"
+        class="nav-tab-btn flex flex-col items-center justify-center gap-1 text-cotral-600 dark:text-blue-400 font-bold">
+        <i class="fa-solid fa-route text-lg"></i>
+        <span class="text-[11px]">Cerca</span>
+      </button>
+
+      <button type="button" data-tab-target="nearby"
+        class="nav-tab-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-semibold">
+        <i class="fa-solid fa-location-crosshairs text-lg"></i>
+        <span class="text-[11px]">Vicinanze</span>
+      </button>
+
+      <button type="button" data-tab-target="favorites"
+        class="nav-tab-btn relative flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-semibold">
+        <i class="fa-solid fa-star text-lg"></i>
+        <span class="text-[11px]">Preferiti</span>
+        <span id="mobile-fav-badge"
+          class="absolute top-1.5 right-6 px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">2</span>
+      </button>
+
+      <button type="button" data-tab-target="alerts"
+        class="nav-tab-btn relative flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-semibold">
+        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+        <span class="text-[11px]">Stato Linee</span>
+        <span class="absolute top-2 right-7 w-2 h-2 rounded-full bg-cotral-red"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Application Logic -->
+  <script src="/js/app.js"></script>
+</body>
+</html>
